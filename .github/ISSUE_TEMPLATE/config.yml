@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Sottle Website
+    url: https://sottle.mageek.build
+    about: Learn more about Sottle and download the latest release
+  - name: Source Plugins & Marketplace
+    url: https://github.com/sottle/plugins
+    about: Browse or submit community source plugins

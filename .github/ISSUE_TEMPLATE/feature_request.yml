@@ -1,0 +1,17 @@
+name: Feature Request / Feedback
+description: Suggest an improvement, new source integration, or general feedback
+title: "[Feedback]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: What would you like to see?
+      description: Describe the workflow or problem you want Sottle to solve.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: Screenshots, examples, or related tools.

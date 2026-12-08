@@ -1,0 +1,22 @@
+# Sottle
+
+Local-first knowledge archive & MCP memory layer for macOS 15+.
+
+> Website: https://sottle.mageek.build  
+> Releases & Downloads: https://github.com/sottle/sottle/releases  
+> Bug Reports & Feature Requests: https://github.com/sottle/sottle/issues
+
+## What lives in this repository?
+
+This is the public hub for **Sottle**:
+- **Releases** — Signed macOS `.dmg` installers, release notes, and update metadata (`appcast.xml`).
+- **Issue Tracker** — Bug reports, feedback, and feature requests (including pre-filled diagnostics submitted directly from Sottle).
+
+## Open-Source Ecosystem
+
+| Repository | Description |
+| :--- | :--- |
+| [sottle/capture](https://github.com/sottle/capture) | Browser extension (**Sottle Capture**) for syncing X Likes/Bookmarks & saving arXiv / Hugging Face papers |
+| [sottle/plugin-sdk](https://github.com/sottle/plugin-sdk) | `@sottle/plugin-sdk` — TypeScript types & developer guide for hot-pluggable source adapters |
+| [sottle/plugins](https://github.com/sottle/plugins) | Community plugin registry & official reference plugins (`sottle.notion`, `sottle.feishu`) |
+| [sottle/oar-wake](https://github.com/sottle/oar-wake) | Read-only local session history & transcript reader companion for `@botiverse/oar` |
