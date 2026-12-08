@@ -77,7 +77,7 @@ jobs:
         with:
           repository: sottle/app
           ref: ${{ steps.meta.outputs.ref }}
-          token: ${{ secrets.SOTTLE_APP_TOKEN }}
+          ssh-key: ${{ secrets.SOTTLE_APP_DEPLOY_KEY }}
           path: app
 
       - name: Checkout sibling sottle/plugins (official bundled plugins)
