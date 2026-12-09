@@ -195,62 +195,63 @@ jobs:
             app/dist/Sottle-${{ steps.meta.outputs.version }}-arm64.dmg
             app/dist/Sottle-${{ steps.meta.outputs.version }}-arm64.zip
             app/dist/appcast.xml
-            app/dist/SHA256SUMS.txt
 
       - name: Create or update GitHub Release on sottle/sottle
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VERSION: ${{ steps.meta.outputs.version }}
           TAG: ${{ steps.meta.outputs.tag }}
-          BUILD_NUM: ${{ steps.meta.outputs.build_number }}
           DRAFT: ${{ steps.meta.outputs.draft }}
           PRERELEASE: ${{ steps.meta.outputs.prerelease }}
-          NOTARIZED: ${{ steps.package.outputs.notarized }}
         run: |
           DMG="app/dist/Sottle-${VERSION}-arm64.dmg"
           ZIP="app/dist/Sottle-${VERSION}-arm64.zip"
           APPCAST="app/dist/appcast.xml"
-          SUMS="app/dist/SHA256SUMS.txt"
 
           NOTES_FILE="$RUNNER_TEMP/release-notes.md"
-          cat > "$NOTES_FILE" << EOF
-          ## Sottle ${TAG} (macOS 15+ · Apple Silicon)
+          python3 - "$VERSION" "app/CHANGELOG.md" "$NOTES_FILE" << 'PY'
+          import os, re, sys
 
-          - **Installer**: \`Sottle-${VERSION}-arm64.dmg\` (drag **Sottle.app** into **Applications**)
-          - **Build**: \`${BUILD_NUM}\`
-          EOF
+          version, changelog_path, out_path = sys.argv[1], sys.argv[2], sys.argv[3]
+          section = ""
+          if os.path.isfile(changelog_path):
+              with open(changelog_path, "r", encoding="utf-8") as f:
+                  text = f.read()
+              pattern = re.compile(
+                  rf"^##\s+\[?v?{re.escape(version)}\]?(?:\s|$).*?\n(.*?)(?=^##\s|\Z)",
+                  re.MULTILINE | re.DOTALL,
+              )
+              match = pattern.search(text)
+              if match:
+                  section = match.group(1).strip()
 
-          if [ "$NOTARIZED" != "true" ]; then
-            cat >> "$NOTES_FILE" << 'EOF'
-
-          > **First-launch note (pre-notarization build)**: This build is ad-hoc signed while Apple Developer notarization is being finalized. After dragging `Sottle.app` into `/Applications`, run once in Terminal to clear the browser quarantine flag:
-          > ```bash
-          > xattr -cr /Applications/Sottle.app
-          > ```
-          EOF
-          fi
-
-          cat >> "$NOTES_FILE" << EOF
-
-          ### Checksums (SHA-256)
-          \`\`\`text
-          $(cat "$SUMS")
-          \`\`\`
-          EOF
+          with open(out_path, "w", encoding="utf-8") as f:
+              f.write(section)
+          PY
 
           FLAGS=()
           [ "$DRAFT" = "true" ] && FLAGS+=(--draft)
           [ "$PRERELEASE" = "true" ] && FLAGS+=(--prerelease)
 
           if gh release view "$TAG" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
-            gh release edit "$TAG" --repo "${GITHUB_REPOSITORY}" --notes-file "$NOTES_FILE"
-            gh release upload "$TAG" "$DMG" "$ZIP" "$APPCAST" "$SUMS" --repo "${GITHUB_REPOSITORY}" --clobber
+            if [ -s "$NOTES_FILE" ]; then
+              gh release edit "$TAG" --repo "${GITHUB_REPOSITORY}" --notes-file "$NOTES_FILE"
+            fi
+            gh release upload "$TAG" "$DMG" "$ZIP" "$APPCAST" --repo "${GITHUB_REPOSITORY}" --clobber
           else
-            gh release create "$TAG" "$DMG" "$ZIP" "$APPCAST" "$SUMS" \
-              --repo "${GITHUB_REPOSITORY}" \
-              --title "Sottle ${TAG}" \
-              --notes-file "$NOTES_FILE" \
-              "${FLAGS[@]}"
+            if [ -s "$NOTES_FILE" ]; then
+              gh release create "$TAG" "$DMG" "$ZIP" "$APPCAST" \
+                --repo "${GITHUB_REPOSITORY}" \
+                --title "Sottle ${TAG}" \
+                --notes-file "$NOTES_FILE" \
+                "${FLAGS[@]}"
+            else
+              gh release create "$TAG" "$DMG" "$ZIP" "$APPCAST" \
+                --repo "${GITHUB_REPOSITORY}" \
+                --title "Sottle ${TAG}" \
+                --notes "" \
+                "${FLAGS[@]}"
+            fi
           fi
 
       - name: Clean up ephemeral signing keychain and keys
