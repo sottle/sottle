@@ -165,6 +165,8 @@ jobs:
           APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
           SPARKLE_PUBLIC_ED_KEY: ${{ secrets.SPARKLE_PUBLIC_ED_KEY }}
           SPARKLE_PRIVATE_ED_KEY: ${{ secrets.SPARKLE_PRIVATE_ED_KEY }}
+          SOTTLE_LICENSE_PUBLIC_KEY: ${{ secrets.SOTTLE_LICENSE_PUBLIC_KEY }}
+          SOTTLE_LICENSE_API_URL: ${{ secrets.SOTTLE_LICENSE_API_URL }}
         run: |
           if [ -n "${DEVELOPER_ID_APP}" ]; then
             echo "notarized=true" >> "$GITHUB_OUTPUT"
