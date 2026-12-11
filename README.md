@@ -2,7 +2,7 @@
 
 Local-first knowledge archive & MCP memory layer for macOS 15+.
 
-> Website: https://sottle.mageek.build  
+> Website: https://sottle.app  
 > Releases & Downloads: https://github.com/sottle/sottle/releases  
 > Bug Reports & Feature Requests: https://github.com/sottle/sottle/issues
 
