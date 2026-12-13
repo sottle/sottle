@@ -10,6 +10,7 @@ Local-first knowledge archive & MCP memory layer for macOS 15+.
 
 This is the public hub for **Sottle**:
 - **Releases** — Signed macOS `.dmg` installers, release notes, and update metadata (`appcast.xml`).
+- **Documentation** — Public integration guides, including the [Local Push API (`v1`)](docs/local-push-api.md).
 - **Issue Tracker** — Bug reports, feedback, and feature requests (including pre-filled diagnostics submitted directly from Sottle).
 
 ## Open-Source Ecosystem
