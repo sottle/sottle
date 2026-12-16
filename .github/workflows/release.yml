@@ -167,25 +167,37 @@ jobs:
           SPARKLE_PRIVATE_ED_KEY: ${{ secrets.SPARKLE_PRIVATE_ED_KEY }}
           SOTTLE_LICENSE_PUBLIC_KEY: ${{ secrets.SOTTLE_LICENSE_PUBLIC_KEY }}
           SOTTLE_LICENSE_API_URL: ${{ secrets.SOTTLE_LICENSE_API_URL }}
+          PRERELEASE: ${{ steps.meta.outputs.prerelease }}
+          DRAFT: ${{ steps.meta.outputs.draft }}
         run: |
+          IS_GA="false"
+          if [ "${PRERELEASE}" != "true" ] && [ "${DRAFT}" != "true" ]; then
+            IS_GA="true"
+          fi
+
           if [ -n "${DEVELOPER_ID_APP}" ]; then
             echo "notarized=true" >> "$GITHUB_OUTPUT"
             export ALLOW_SKIP_NOTARIZE=0
+          elif [ "${IS_GA}" = "true" ]; then
+            echo "::error::Refusing to publish GA release without DEVELOPER_ID_APP signing & notarization!"
+            exit 1
           else
-            echo "::notice::DEVELOPER_ID_APP not configured; building ad-hoc signed release."
+            echo "::notice::DEVELOPER_ID_APP not configured; building ad-hoc signed pre-release/draft."
             echo "notarized=false" >> "$GITHUB_OUTPUT"
             export ALLOW_SKIP_NOTARIZE=1
           fi
 
           if [ -n "${SPARKLE_PRIVATE_ED_KEY}" ]; then
             export ALLOW_UNSIGNED_APPCAST=0
+          elif [ "${IS_GA}" = "true" ]; then
+            echo "::error::Refusing to publish GA release without SPARKLE_PRIVATE_ED_KEY!"
+            exit 1
           else
             echo "::notice::SPARKLE_PRIVATE_ED_KEY not configured; generating unsigned preview appcast.xml."
             export ALLOW_UNSIGNED_APPCAST=1
           fi
 
           ./scripts/bundle-app.sh
-          ./scripts/create-dmg.sh
           ./scripts/notarize.sh
           ./scripts/generate-appcast.sh
 
@@ -231,13 +243,27 @@ jobs:
               f.write(section)
           PY
 
+          if [ "$PRERELEASE" != "true" ] && [ "$DRAFT" != "true" ] && [ ! -s "$NOTES_FILE" ]; then
+            echo "::error::Missing [${VERSION}] section in app/CHANGELOG.md. Refusing to publish GA release with empty notes."
+            exit 1
+          fi
+
           FLAGS=()
           [ "$DRAFT" = "true" ] && FLAGS+=(--draft)
           [ "$PRERELEASE" = "true" ] && FLAGS+=(--prerelease)
+          if [ "$DRAFT" != "true" ] && [ "$PRERELEASE" != "true" ]; then
+            FLAGS+=(--latest)
+          fi
 
           if gh release view "$TAG" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
+            EDIT_FLAGS=(--draft="$DRAFT" --prerelease="$PRERELEASE")
+            if [ "$DRAFT" != "true" ] && [ "$PRERELEASE" != "true" ]; then
+              EDIT_FLAGS+=(--latest)
+            fi
             if [ -s "$NOTES_FILE" ]; then
-              gh release edit "$TAG" --repo "${GITHUB_REPOSITORY}" --notes-file "$NOTES_FILE"
+              gh release edit "$TAG" --repo "${GITHUB_REPOSITORY}" --notes-file "$NOTES_FILE" "${EDIT_FLAGS[@]}"
+            else
+              gh release edit "$TAG" --repo "${GITHUB_REPOSITORY}" "${EDIT_FLAGS[@]}"
             fi
             gh release upload "$TAG" "$DMG" "$ZIP" "$APPCAST" --repo "${GITHUB_REPOSITORY}" --clobber
           else
