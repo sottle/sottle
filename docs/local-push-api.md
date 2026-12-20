@@ -33,9 +33,15 @@ curl -sS http://127.0.0.1:43822/v1/health \
 {
   "status": "ok",
   "app": "Sottle",
-  "protocolVersion": 3,
-  "counts": { "x": 142, "arxiv": 28 },
-  "bundledExtensionVersion": "0.4.0"
+  "protocolVersion": 4,
+  "counts": { "x": 142, "arxiv": 28, "bookmark": 64 },
+  "capabilities": {
+    "agentCurationAvailable": true,
+    "activeAgentName": "Claude Code",
+    "visualEmbeddingAvailable": true,
+    "licenseActive": true
+  },
+  "bundledExtensionVersion": "1.0.0"
 }
 ```
 
@@ -69,7 +75,9 @@ curl -sS -X POST http://127.0.0.1:43822/v1/items \
   "sourceType": "readwise",
   "added": 1,
   "updated": 0,
-  "total": 1
+  "total": 1,
+  "ids": ["readwise:hl-90210"],
+  "curation": "none"
 }
 ```
 
@@ -109,14 +117,16 @@ Base URL: `http://127.0.0.1:43822` · Max request payload: **20 MB** · Content-
 
 ```json
 {
-  "sourceType": "my-source",
-  "pluginId": "push.my-source",
+  "sourceType": "bookmark",
+  "pluginId": "capture.web",
+  "curate": true,
   "items": [ ... ]
 }
 ```
 
-- **`sourceType`** *(required)*: Lowercase slug identifying the source (e.g. `"readwise"`, `"raindrop"`, `"clipper"`). Pushing directly into protected built-in sources (`github`, `obsidian`, `session`) returns `403 forbidden_source`.
+- **`sourceType`** *(required)*: Lowercase slug identifying the source (e.g. `"bookmark"`, `"readwise"`, `"raindrop"`). Pushing directly into protected built-in sources (`github`, `obsidian`, `session`) returns `403 forbidden_source`.
 - **`pluginId`** *(optional)*: Defaults to `push.<sourceType>`.
+- **`curate`** *(optional, boolean, default `false`)*: When `true` and a local Agent is active, Sottle persists the items synchronously, queues them for async background Agent curation, and returns **`202 Accepted`** with `"curation": "queued"` (poll `GET /v1/items/:id` for `isCurated: true`, `aiSummary`, and `aiTags`). In Local-Only Mode or without an active Agent, Sottle gracefully skips curation and returns `201 Created` / `200 OK` with `"curation": "skipped"`.
 
 Each entry in **`items`** (`NormalizedPluginItem`):
 
@@ -133,8 +143,10 @@ Each entry in **`items`** (`NormalizedPluginItem`):
 | `savedAt` | `string` | No | ISO-8601 timestamp (defaults to current time). |
 | `rawContent` | `string` | No | Full Markdown or HTML body for Sottle's offline reader & full-text search. |
 | `contentFormat` | `"markdown" \| "html"` | No | Defaults to `"markdown"`. |
+| `userNote` | `string` | No | Personal annotation persisted to `userNotes` and included in search & Agent curation context. |
 | `coverImageUrl` | `string` | No | Public `https://` cover image URL. |
-| `tags` | `string[]` | No | Source tags for filtering & knowledge-graph concept hubs. |
+| `coverImageBase64` | `string` | No | Inline base64-encoded JPEG, PNG, or WebP screenshot (≤ 2 MB, with or without `data:image/...;base64,` prefix). Stored durably under `~/Library/Application Support/Sottle/captures/` as `sottle-capture://<sha256>.<ext>` and indexed for multimodal visual recall. |
+| `tags` | `string[]` | No | Source tags for filtering & knowledge-graph concept hubs (merged losslessly on re-clip). |
 | `fields` | `Array<{ label, value, url? }>` | No | Structured metadata rows rendered in the detail inspector. |
 | `actions` | `Array<{ label, kind, target }>` | No | Quick buttons (`kind`: `"openURL"` \| `"revealPath"` \| `"copyText"`). |
 
@@ -177,7 +189,7 @@ All error responses share a consistent JSON envelope:
 | `404` | `not_found` | Unknown endpoint or item/paper not in archive |
 | `405` | `method_not_allowed` | HTTP method not supported on this route (check `Allow` header) |
 | `413` | `payload_too_large` | Body exceeded 20 MB limit |
-| `422` | `validation_error` / `invalid_arxiv_id` / `arxiv_fetch_failed` | Invalid field values or upstream arXiv fetch failure |
+| `422` | `validation_error` / `invalid_image` / `invalid_arxiv_id` / `arxiv_fetch_failed` | Invalid field values, unsupported/oversized base64 image, or upstream arXiv fetch failure |
 | `500` | `internal_error` | Unexpected local SQLite or runtime error |
 
 ---
