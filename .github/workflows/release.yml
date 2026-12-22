@@ -119,6 +119,7 @@ jobs:
           (cd sidecar/oar-worker && bun install --frozen-lockfile && bun run typecheck && bun run build)
           (cd sidecar/plugin-runner && bun install --frozen-lockfile && bun run typecheck && bun run build)
           (cd sidecar/reader-bundle && bun install --frozen-lockfile && bun run build)
+          (cd sidecar/web-extractor && bun install --frozen-lockfile && bun run build)
           swift test
 
       - name: Install Apple Developer ID certificate into ephemeral keychain
