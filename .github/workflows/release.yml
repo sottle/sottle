@@ -200,14 +200,14 @@ jobs:
 
           if [ "${DRAFT}" != "true" ]; then
             if ! python3 - "${SOTTLE_VERSION}" "CHANGELOG.md" << 'PYCHK'
-import os, re, sys
-ver, path = sys.argv[1], sys.argv[2]
-if not os.path.isfile(path):
-    sys.exit(1)
-text = open(path, encoding="utf-8").read()
-m = re.search(rf"^##\s+\[?v?{re.escape(ver)}\]?(?:\s|$).*?\n(.*?)(?=^##\s|\Z)", text, re.M | re.S)
-sys.exit(0 if (m and m.group(1).strip()) else 1)
-PYCHK
+          import os, re, sys
+          ver, path = sys.argv[1], sys.argv[2]
+          if not os.path.isfile(path):
+              sys.exit(1)
+          text = open(path, encoding="utf-8").read()
+          m = re.search(rf"^##\s+\[?v?{re.escape(ver)}\]?(?:\s|$).*?\n(.*?)(?=^##\s|\Z)", text, re.M | re.S)
+          sys.exit(0 if (m and m.group(1).strip()) else 1)
+          PYCHK
             then
               echo "::error::Missing [${SOTTLE_VERSION}] section in app/CHANGELOG.md. Refusing to publish a release whose Sparkle appcast would fall back to the GitHub Release web page."
               exit 1
