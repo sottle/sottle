@@ -329,11 +329,11 @@ jobs:
           else:
               postflight = (
                   "\n"
-                  "  postflight do\n"
+                  "  postflight_steps do\n"
                   "    # Beta builds are ad-hoc signed until Apple Developer ID notarization is enabled.\n"
-                  "    system_command \"/usr/bin/xattr\",\n"
-                  "                   args:         [\"-dr\", \"com.apple.quarantine\", \"#{appdir}/Sottle.app\"],\n"
-                  "                   must_succeed: false\n"
+                  "    run \"/usr/bin/xattr\",\n"
+                  "        args:         [\"-dr\", \"com.apple.quarantine\", \"#{appdir}/Sottle.app\"],\n"
+                  "        must_succeed: false\n"
                   "  end\n"
               )
 
@@ -342,10 +342,9 @@ jobs:
               version "{version}"
               sha256 "{sha256}"
 
-              url "https://github.com/sottle/sottle/releases/download/v#{{version}}/Sottle-#{{version}}-arm64.dmg",
-                  verified: "github.com/sottle/sottle/"
+              url "https://github.com/sottle/sottle/releases/download/v#{{version}}/Sottle-#{{version}}-arm64.dmg"
               name "Sottle"
-              desc "Local-first knowledge archive and MCP memory layer for macOS"
+              desc "Local-first knowledge archive and MCP memory layer"
               homepage "https://sottle.app/"
 
               livecheck do
@@ -356,7 +355,7 @@ jobs:
 
               auto_updates true
               depends_on arch: :arm64
-              depends_on macos: ">= :sequoia"
+              depends_on macos: :sequoia
 
               app "Sottle.app"
           """) + postflight + textwrap.dedent("""\
