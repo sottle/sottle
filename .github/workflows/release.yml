@@ -332,7 +332,7 @@ jobs:
                   "  postflight_steps do\n"
                   "    # Beta builds are ad-hoc signed until Apple Developer ID notarization is enabled.\n"
                   "    run \"/usr/bin/xattr\",\n"
-                  "        args:         [\"-dr\", \"com.apple.quarantine\", \"#{appdir}/Sottle.app\"],\n"
+                  "        args:         [\"-dr\", \"com.apple.quarantine\", \"{{appdir}}/Sottle.app\"],\n"
                   "        must_succeed: false\n"
                   "  end\n"
               )
