@@ -300,7 +300,9 @@ jobs:
           fi
 
       - name: Checkout sottle/homebrew-tap
-        if: steps.meta.outputs.draft != 'true' && secrets.HOMEBREW_TAP_DEPLOY_KEY != ''
+        if: steps.meta.outputs.draft != 'true' && env.HOMEBREW_TAP_DEPLOY_KEY != ''
+        env:
+          HOMEBREW_TAP_DEPLOY_KEY: ${{ secrets.HOMEBREW_TAP_DEPLOY_KEY }}
         uses: actions/checkout@v4
         with:
           repository: sottle/homebrew-tap
@@ -308,8 +310,9 @@ jobs:
           path: homebrew-tap
 
       - name: Update Homebrew Cask in sottle/homebrew-tap
-        if: steps.meta.outputs.draft != 'true' && secrets.HOMEBREW_TAP_DEPLOY_KEY != ''
+        if: steps.meta.outputs.draft != 'true' && env.HOMEBREW_TAP_DEPLOY_KEY != ''
         env:
+          HOMEBREW_TAP_DEPLOY_KEY: ${{ secrets.HOMEBREW_TAP_DEPLOY_KEY }}
           VERSION: ${{ steps.meta.outputs.version }}
           NOTARIZED: ${{ steps.package.outputs.notarized }}
         run: |
