@@ -299,6 +299,93 @@ jobs:
             fi
           fi
 
+      - name: Checkout sottle/homebrew-tap
+        if: steps.meta.outputs.draft != 'true' && secrets.HOMEBREW_TAP_DEPLOY_KEY != ''
+        uses: actions/checkout@v4
+        with:
+          repository: sottle/homebrew-tap
+          ssh-key: ${{ secrets.HOMEBREW_TAP_DEPLOY_KEY }}
+          path: homebrew-tap
+
+      - name: Update Homebrew Cask in sottle/homebrew-tap
+        if: steps.meta.outputs.draft != 'true' && secrets.HOMEBREW_TAP_DEPLOY_KEY != ''
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+          NOTARIZED: ${{ steps.package.outputs.notarized }}
+        run: |
+          DMG="app/dist/Sottle-${VERSION}-arm64.dmg"
+          DMG_SHA256="$(shasum -a 256 "$DMG" | awk '{print $1}')"
+          if [ -z "$DMG_SHA256" ]; then
+            echo "::error::Failed to compute SHA-256 for $DMG"
+            exit 1
+          fi
+
+          python3 - "$VERSION" "$DMG_SHA256" "$NOTARIZED" "homebrew-tap/Casks/sottle.rb" << 'PYCASK'
+          import os, sys, textwrap
+
+          version, sha256, notarized, out_path = sys.argv[1:5]
+          if notarized == "true":
+              postflight = ""
+          else:
+              postflight = (
+                  "\n"
+                  "  postflight do\n"
+                  "    # Beta builds are ad-hoc signed until Apple Developer ID notarization is enabled.\n"
+                  "    system_command \"/usr/bin/xattr\",\n"
+                  "                   args:         [\"-dr\", \"com.apple.quarantine\", \"#{appdir}/Sottle.app\"],\n"
+                  "                   must_succeed: false\n"
+                  "  end\n"
+              )
+
+          content = textwrap.dedent(f"""\
+            cask "sottle" do
+              version "{version}"
+              sha256 "{sha256}"
+
+              url "https://github.com/sottle/sottle/releases/download/v#{{version}}/Sottle-#{{version}}-arm64.dmg",
+                  verified: "github.com/sottle/sottle/"
+              name "Sottle"
+              desc "Local-first knowledge archive and MCP memory layer for macOS"
+              homepage "https://sottle.app/"
+
+              livecheck do
+                url :url
+                regex(/^v?(\\d+(?:\\.\\d+)+(?:-[0-9A-Za-z.-]+)?)$/i)
+                strategy :github_releases
+              end
+
+              auto_updates true
+              depends_on arch: :arm64
+              depends_on macos: ">= :sequoia"
+
+              app "Sottle.app"
+          """) + postflight + textwrap.dedent("""\
+
+              zap trash: [
+                "~/Library/Application Support/Sottle",
+                "~/Library/Caches/build.mageek.sottle",
+                "~/Library/HTTPStorages/build.mageek.sottle",
+                "~/Library/Preferences/build.mageek.sottle.plist",
+                "~/Library/Saved Application State/build.mageek.sottle.savedState",
+              ]
+            end
+          """)
+          os.makedirs(os.path.dirname(out_path), exist_ok=True)
+          with open(out_path, "w", encoding="utf-8") as f:
+              f.write(content)
+          PYCASK
+
+          cd homebrew-tap
+          git config user.name "sottle-bot"
+          git config user.email "bot@sottle.app"
+          if git diff --quiet Casks/sottle.rb; then
+            echo "Homebrew Cask already up to date for v${VERSION}."
+          else
+            git add Casks/sottle.rb
+            git commit -m "chore: bump sottle to ${VERSION}"
+            git push origin HEAD:main
+          fi
+
       - name: Clean up ephemeral signing keychain and keys
         if: always()
         run: |
