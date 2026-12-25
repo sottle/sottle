@@ -214,6 +214,10 @@ jobs:
             fi
           fi
 
+          python3 -m venv "$RUNNER_TEMP/dmg-venv"
+          "$RUNNER_TEMP/dmg-venv/bin/pip" install --quiet dmgbuild
+          export DMGBUILD_BIN="$RUNNER_TEMP/dmg-venv/bin/dmgbuild"
+
           ./scripts/bundle-app.sh
           ./scripts/notarize.sh
           ./scripts/generate-appcast.sh
