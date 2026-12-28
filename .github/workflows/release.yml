@@ -95,6 +95,7 @@ jobs:
       - uses: oven-sh/setup-bun@v2
 
       - name: Select latest installed Xcode
+        id: xcode
         run: |
           LATEST_XCODE="$(ls -d /Applications/Xcode*.app 2>/dev/null | sort -V | tail -n 1 || true)"
           if [ -n "$LATEST_XCODE" ]; then
@@ -102,16 +103,31 @@ jobs:
           fi
           xcodebuild -version
           swift --version
+          XCODE_VER="$(xcodebuild -version | awk 'NR==1{v=$2} NR==2{b=$3} END{print v "-" b}')"
+          echo "version=${XCODE_VER:-unknown}" >> "$GITHUB_OUTPUT"
 
-      - name: Cache SwiftPM packages
+      - name: Cache Bun packages
         uses: actions/cache@v4
         with:
-          path: |
-            app/.build/checkouts
-            app/.build/artifacts
-          key: spm-release-${{ runner.os }}-${{ hashFiles('app/Package.resolved') }}
+          path: ~/.bun/install/cache
+          key: bun-release-${{ runner.os }}-${{ hashFiles('app/sidecar/*/bun.lock') }}
           restore-keys: |
-            spm-release-${{ runner.os }}-
+            bun-release-${{ runner.os }}-
+
+      - name: Cache pip packages (dmgbuild)
+        uses: actions/cache@v4
+        with:
+          path: ~/Library/Caches/pip
+          key: pip-dmgbuild-${{ runner.os }}-v1
+
+      - name: Cache SwiftPM build & dependencies
+        id: spm-cache
+        uses: actions/cache@v4
+        with:
+          path: app/.build
+          key: spm-build-v3-${{ runner.os }}-${{ steps.xcode.outputs.version }}-${{ hashFiles('app/Package.resolved') }}
+          restore-keys: |
+            spm-build-v3-${{ runner.os }}-${{ steps.xcode.outputs.version }}-
 
       - name: Build sidecars and run Swift test suite
         working-directory: app
@@ -391,6 +407,16 @@ jobs:
             git commit -m "chore: bump sottle to ${VERSION}"
             git push origin HEAD:main
           fi
+
+      - name: Prune transient SwiftPM artifacts before saving cache
+        if: steps.spm-cache.outputs.cache-hit != 'true'
+        run: |
+          rm -rf \
+            app/.build/arm64-apple-macosx/*/ModuleCache \
+            app/.build/arm64-apple-macosx/*/*.dSYM \
+            app/.build/arm64-apple-macosx/*/SottleApp \
+            app/.build/arm64-apple-macosx/*/sottle-mcp \
+            app/.build/arm64-apple-macosx/*/SottlePackageTests.xctest
 
       - name: Clean up ephemeral signing keychain and keys
         if: always()
